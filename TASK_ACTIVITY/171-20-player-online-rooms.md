@@ -1,0 +1,1 @@
+- [feat(multiplayer): allow 20 players in online rooms](https://github.com/korzec/gra/pull/171)
