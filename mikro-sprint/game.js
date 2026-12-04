@@ -10,7 +10,7 @@
   let settingsOpen = false;
   const BASE_W = 1600, BASE_H = 980, WORLD_SCALE = 2;
   const W = BASE_W * WORLD_SCALE, H = BASE_H * WORLD_SCALE;
-  const TOTAL_CARS = 8, WINNING_SCORE = 10, ROUND_BREAK = 4;
+  const TOTAL_CARS = 8, ONLINE_CARS = 20, WINNING_SCORE = 10, ROUND_BREAK = 4;
   // Car body is 47 world units long (see drawCar); the longer camera axis
   // normally shows at most 20 cars; crowded races use a larger frame.
   const CAR_LENGTH = 47, CAMERA_MAX_SPAN = CAR_LENGTH * 20;
@@ -48,7 +48,7 @@
   const weaponEl = document.querySelector("#weapon");
   const trackTag = document.querySelector("#track-tag");
   const trackChoices = document.querySelector("#track-choices");
-  const colors = ["#d9fc67", "#ff665b", "#51d5fa", "#c19aff", "#ffa740", "#71e0b0", "#ff78c2", "#a9bbff"];
+  const colors = ["#d9fc67", "#ff665b", "#51d5fa", "#c19aff", "#ffa740", "#71e0b0", "#ff78c2", "#a9bbff", "#5ad4a0", "#f29363", "#7eb6df", "#e4e67c", "#ef78a1", "#beae74", "#aa8df5", "#66c977", "#eaa6ed", "#6bd9f1", "#f7a789", "#d9deb2"];
   const WEAPONS = {
     machinegun: { label: "KARABIN", ammo: 12, speed: 820, life: 1.0, cooldown: 0.12, color: "#fff2a1" },
     missile: { label: "RAKIETA", ammo: 3, speed: 520, life: 2.2, cooldown: 0.65, color: "#ff8c51" },
@@ -151,7 +151,7 @@
   let roundElapsed = 0;
   const roundReady = new Set();
   let matchWinnerId = null, roundWinnerId = null, roundAnchor = null;
-  const savedDriverNames = Array(TOTAL_CARS).fill("");
+  const savedDriverNames = Array(ONLINE_CARS).fill("");
   let scoreboardKey = "";
   const keys = new Set(), touch = { x: 0, y: 0, gas: false, brake: false, fire: false };
   const stick = { pointerId: null };
@@ -305,7 +305,7 @@
     // Keep slot IDs stable across automatic online restarts.
     const assignedSize = dedicatedMode && dedicatedSlots.size
       ? Math.max(...dedicatedSlots.values()) + 1 : 0;
-    const count = Math.min(TOTAL_CARS, Math.max(humans + botCount + Number(dedicatedMode), assignedSize));
+    const count = Math.min(dedicatedMode ? ONLINE_CARS : TOTAL_CARS, Math.max(humans + botCount + Number(dedicatedMode), assignedSize));
     cars = Array.from({ length: count }, (_, i) => makeCar(i));
   }
   function makePickups() {
@@ -1888,7 +1888,7 @@
     if (!onlineConnected || !snapshot || typeof snapshot !== "object") return;
     if (!Number.isSafeInteger(snapshot.tick) || snapshot.tick <= lastOnlineTick) return;
     if (!Array.isArray(snapshot.cars) || snapshot.cars.length < 1 ||
-        snapshot.cars.length > TOTAL_CARS ||
+        snapshot.cars.length > ONLINE_CARS ||
         !snapshot.cars.every((car, i) => car && car.id === i && Number.isFinite(car.x) &&
           Number.isFinite(car.y) && Number.isFinite(car.angle) &&
           Number.isFinite(car.vx) && Number.isFinite(car.vy))) return;
@@ -1913,7 +1913,7 @@
         Number.isFinite(snapshot.camera.y) && Number.isFinite(snapshot.camera.scale)) {
       onlineCameraTarget = {
         x: snapshot.camera.x, y: snapshot.camera.y,
-        scale: clamp(snapshot.camera.scale, 4 / TOTAL_CARS, CAMERA_MAX_SCALE),
+        scale: clamp(snapshot.camera.scale, 4 / ONLINE_CARS, CAMERA_MAX_SCALE),
         leaderId: Number.isInteger(snapshot.camera.leaderId) ? snapshot.camera.leaderId : undefined
       };
       if (firstSnapshot) Object.assign(camera, onlineCameraTarget);
@@ -2024,16 +2024,16 @@
     window.MikroSprintDedicated = {
       join(peerId, track = "pool") {
         if (dedicatedSlots.has(peerId)) return dedicatedSlots.get(peerId) + 1;
-        if (dedicatedSlots.size >= TOTAL_CARS) return null;
+        if (dedicatedSlots.size >= ONLINE_CARS) return null;
         if (!dedicatedSlots.size) {
           selectedTrack = track === "bath" ? "bath" : "pool";
           course = courses[selectedTrack];
           restartDedicated();
         }
         // Keep existing human IDs stable. Grow the field, then replace bots
-        // when the eighth car has already joined the starting grid.
+        // once the online field has reached its limit.
         const slot = !dedicatedSlots.size ? 0
-          : cars.length < TOTAL_CARS ? cars.length
+          : cars.length < ONLINE_CARS ? cars.length
           : cars.findIndex(car => !car.human);
         if (slot < 0) return null;
         if (slot === cars.length) {

@@ -427,3 +427,11 @@ test('invite links carry the actual non-default server without changing the sess
   bare.element('multiplayer-join').trigger('click');
   assert.equal(bare.sockets[0].url, 'wss://sockets-korzecs-projects.vercel.app/ws');
 });
+
+test('Grand T accepts slot 20 and ignores an out-of-range welcome', () => {
+  const h = harness('#room=ABCDEF');
+  const ws = welcome(h, 21);
+  assert.deepEqual(h.received.welcome, []);
+  ws.receive({type:'data', from:SERVER_HOST, payload:{kind:'welcome', to:'guest-1', hostId:SERVER_HOST, playerId:20}});
+  assert.deepEqual(h.received.welcome, [20]);
+});

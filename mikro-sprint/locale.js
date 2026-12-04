@@ -82,7 +82,7 @@
   "GRA ONLINE": "SPELA ONLINE",
   "START ELIMINACJI": "STARTA ELIMINERING",
   "GRA ONLINE — NOWY POKÓJ": "SPELA ONLINE — NYTT RUM",
-  "Online: maks. 8 osób. Twórca ustala liczbę botów; kolejni gracze zastępują boty po zapełnieniu toru.": "Online: max 8 spelare. Rumsskaparen väljer antalet bottar. Nya spelare ersätter bottar när banan är full.",
+  "Online: maks. 20 osób. Twórca ustala liczbę botów; kolejni gracze zastępują boty po zapełnieniu toru.": "Online: max 20 spelare. Rumsskaparen väljer antalet bottar. Nya spelare ersätter bottar när banan är full.",
   "DOŁĄCZ DO POKOJU": "GÅ MED I RUM",
   "ABCDEF lub link": "ABCDEF eller länk",
   "Kod lub link do pokoju": "Rumskod eller länk",

@@ -78,9 +78,9 @@ function harness(hash = "#room=ABCDEF", session = new Map(), persistent = new Ma
     clearInterval(timer) { timer.active = false; }
   };
   runInNewContext(source, context);
-  const lost = [];
-  const client = context.window.MikroSprintMultiplayer.create({ onLost(reason) { lost.push(reason); } });
-  return { client, element, sockets, timeouts, intervals, lost, location, copiedLinks };
+  const lost = [], welcomes = [];
+  const client = context.window.MikroSprintMultiplayer.create({ onLost(reason) { lost.push(reason); }, onWelcome(id) { welcomes.push(id); } });
+  return { client, welcomes, element, sockets, timeouts, intervals, lost, location, copiedLinks };
 }
 
 test("server room idle closure reconnects to the same dedicated room", () => {
@@ -184,4 +184,16 @@ test('invite links carry the actual non-default server without changing the sess
   bare.element('online-key').value = 'ABCDEF';
   bare.element('online-join').trigger('click');
   assert.equal(bare.sockets[0].url, 'wss://sockets-korzecs-projects.vercel.app/ws');
+});
+
+test("Micro M accepts slot 20 and ignores an out-of-range welcome", () => {
+  const h = harness();
+  const socket = h.sockets[0];
+  socket.open();
+  socket.receive({ type: "joined", peerId: "p20", hostPeerId: HOST, peers: [] });
+  socket.receive({ type: "data", from: HOST, payload: { kind: "welcome", to: "p20", playerId: 21 } });
+  assert.equal(h.client.ready, false);
+  socket.receive({ type: "data", from: HOST, payload: { kind: "welcome", to: "p20", playerId: 20 } });
+  assert.equal(h.client.ready, true);
+  assert.deepEqual(h.welcomes, [20]);
 });

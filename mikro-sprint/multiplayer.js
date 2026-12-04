@@ -208,7 +208,7 @@
       if (packet.type !== "data" || packet.from !== HOST || !packet.payload) return;
       const payload = packet.payload;
       if (payload.kind === "welcome" && payload.to === peerId &&
-          Number.isInteger(payload.playerId) && payload.playerId >= 1 && payload.playerId <= 8) {
+          Number.isInteger(payload.playerId) && payload.playerId >= 1 && payload.playerId <= 20) {
         playerId = payload.playerId;
         ready = true;
         attempt = 0;
