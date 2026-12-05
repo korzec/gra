@@ -4,7 +4,8 @@
   const translate=(key, vars)=>window.NocnyKursLocale.t(key, vars);
   let currentStatus={key:'cityWait',vars:{}};
   function setGameStatus(key,vars={}){currentStatus={key,vars};document.querySelector('#status').textContent=translate(key,{...vars,reason:vars.reasonCode?' · '+translate(vars.reasonCode):''})}
-  const colors=['#d6f36a','#ff806a','#72d9d0','#c99aff','#ffcb66','#74a9ff','#ff8fc2','#a4e887'];
+  const LOCAL_PLAYER_LIMIT=8,ONLINE_PLAYER_LIMIT=20;
+  const colors=['#d6f36a','#ff806a','#72d9d0','#c99aff','#ffcb66','#74a9ff','#ff8fc2','#a4e887','#5ad4a0','#f29363','#7eb6df','#e4e67c','#ef78a1','#beae74','#aa8df5','#66c977','#eaa6ed','#6bd9f1','#f7a789','#d9deb2'];
   const keysets=[['w','a','s','d'],['arrowup','arrowleft','arrowdown','arrowright']];
   const controls=[{enter:'e',fire:' ',jump:'controlleft',weapon:'q'},{enter:'controlright',fire:'shiftright',jump:'end'}];
   const keyboardKey=e=>e.code==='ShiftRight'?'shiftright':e.code==='ShiftLeft'?'shiftleft':e.code==='ControlRight'?'controlright':e.code==='ControlLeft'?'controlleft':e.key.toLowerCase();
@@ -288,9 +289,9 @@
   }
   function validatePlayerBindings(){
     const ids=new Set(),bindings=new Map(),keyboardOwners=new Map(),padOwners=new Map();
-    if(players.length>8)throw new Error('More than eight active players');
+    if(players.length>(players.some(p=>p.source==='remote')?ONLINE_PLAYER_LIMIT:LOCAL_PLAYER_LIMIT))throw new Error('Too many active players');
     for(const p of players){
-      if(!Number.isInteger(p.id)||p.id<1||p.id>8||ids.has(p.id))throw new Error('Duplicate or unstable player id');
+      if(!Number.isInteger(p.id)||p.id<1||p.id>(p.source==='remote'?ONLINE_PLAYER_LIMIT:LOCAL_PLAYER_LIMIT)||ids.has(p.id))throw new Error('Duplicate or unstable player id');
       ids.add(p.id);
       if(p.source==='key'){
         if(!Number.isInteger(p.sourceId)||p.sourceId<0||p.sourceId>=keysets.length||keyboardOwners.has(p.sourceId))throw new Error('Keyboard set has more than one player owner');
@@ -373,20 +374,20 @@
 
   function keyboardPlayerCount(){return players.filter(p=>p.source==='key').length}
   function connectedPadSlots(){const slots=new Set(players.filter(p=>p.source==='pad').map(p=>p.sourceId+1));if(navigator.getGamepads)for(let i=0;i<navigator.getGamepads().length&&i<8;i++){const pad=navigator.getGamepads()[i];if(pad&&pad.connected!==false)slots.add(i+1)}return slots}
-  function freeSlot(reserved=new Set(),except=null,preferred=null){const occupied=id=>players.some(p=>p!==except&&p.id===id);if(preferred&&!reserved.has(preferred)&&!occupied(preferred))return preferred;for(let id=1;id<=8;id++)if(!reserved.has(id)&&!occupied(id))return id;return null}
+  function freeSlot(reserved=new Set(),except=null,preferred=null,limit=LOCAL_PLAYER_LIMIT){const occupied=id=>players.some(p=>p!==except&&p.id===id);if(preferred&&preferred<=limit&&!reserved.has(preferred)&&!occupied(preferred))return preferred;for(let id=1;id<=limit;id++)if(!reserved.has(id)&&!occupied(id))return id;return null}
   function setPlayerId(p,id){const old=p.id;if(old===id)return;p.id=id;p.color=colors[(id-1)%colors.length];for(const b of bullets)if(b.owner===old)b.owner=id;lastUi='';}
   function moveKeyboardPlayers(reserved){const movers=players.filter(p=>p.source==='key'&&reserved.has(p.id)).sort((a,b)=>a.sourceId-b.sourceId),occupied=new Set(players.filter(p=>!movers.includes(p)).map(p=>p.id)),moves=[];for(const p of movers){let next=null;for(let id=1;id<=8;id++)if(!reserved.has(id)&&!occupied.has(id)){next=id;break}if(!next)return false;occupied.add(next);moves.push([p,next])}for(const[p,id]of moves)setPlayerId(p,id);return true}
-  function createPlayer(source,sourceId,id){if(players.length>=8)return null;const base=players.length?pos(players[0]):{x:roadsX[3],y:roadsY[3]},spread=players.length?75:0;let spawn={x:base.x,y:base.y};for(let i=0;i<24&&spread;i++){const angle=rnd(0,Math.PI*2),distance=Math.sqrt(Math.random())*spread,candidate={x:clamp(base.x+Math.cos(angle)*distance,30,world.w-30),y:clamp(base.y+Math.sin(angle)*distance,30,world.h-30)};if(!blocked(candidate.x,candidate.y,10)&&!blockedByCar(candidate.x,candidate.y,10)&&!blockedByPlayer(candidate.x,candidate.y,10)){spawn=candidate;break}}const p={id,source,sourceId,name:source!=='remote'&&!localNamedPlayer?localPlayerName:'',x:spawn.x,y:spawn.y,score:0,cash:0,deliveries:0,convoys:0,kills:0,collectedBodies:0,hits:0,color:colors[(id-1)%colors.length],stun:0,moveTime:0,padX:0,padY:0,invuln:0,damageCooldown:0,maxHealth:3,health:3,alive:true,deathTimer:0,wastedTimer:0,fireCooldown:0,pistolAmmo:0,knifeSwing:0,bazookaAmmo:0,recentGunfire:0,fireHeld:false,padFireHeld:false,padTriggerHeld:false,facing:0,bodyFacing:0,walk:0,car:null,enterTargetId:null,gear:'F',vape:true,padSourceGame:'night'};players.push(p);if(source!=='remote'&&!localNamedPlayer)localNamedPlayer=p;lastUi='';renderPlayers();if(!running){cam.x=p.x;cam.y=p.y}return p}
+  function createPlayer(source,sourceId,id){if(players.length>=(source==='remote'?ONLINE_PLAYER_LIMIT:LOCAL_PLAYER_LIMIT))return null;const base=players.length?pos(players[0]):{x:roadsX[3],y:roadsY[3]},spread=players.length?75:0;let spawn={x:base.x,y:base.y};for(let i=0;i<24&&spread;i++){const angle=rnd(0,Math.PI*2),distance=Math.sqrt(Math.random())*spread,candidate={x:clamp(base.x+Math.cos(angle)*distance,30,world.w-30),y:clamp(base.y+Math.sin(angle)*distance,30,world.h-30)};if(!blocked(candidate.x,candidate.y,10)&&!blockedByCar(candidate.x,candidate.y,10)&&!blockedByPlayer(candidate.x,candidate.y,10)){spawn=candidate;break}}const p={id,source,sourceId,name:source!=='remote'&&!localNamedPlayer?localPlayerName:'',x:spawn.x,y:spawn.y,score:0,cash:0,deliveries:0,convoys:0,kills:0,collectedBodies:0,hits:0,color:colors[(id-1)%colors.length],stun:0,moveTime:0,padX:0,padY:0,invuln:0,damageCooldown:0,maxHealth:3,health:3,alive:true,deathTimer:0,wastedTimer:0,fireCooldown:0,pistolAmmo:0,knifeSwing:0,bazookaAmmo:0,recentGunfire:0,fireHeld:false,padFireHeld:false,padTriggerHeld:false,facing:0,bodyFacing:0,walk:0,car:null,enterTargetId:null,gear:'F',vape:true,padSourceGame:'night'};players.push(p);if(source!=='remote'&&!localNamedPlayer)localNamedPlayer=p;lastUi='';renderPlayers();if(!running){cam.x=p.x;cam.y=p.y}return p}
   function joinKeyboard(sourceId){
     const prior=players.find(p=>p.source==='key'&&p.sourceId===sourceId);if(prior)return prior;if(sourceId<0||sourceId>=keyboardPlayerLimit||keyboardPlayerCount()>=keyboardPlayerLimit)return null;
     const touched=players.find(p=>p.id===1&&p.source==='touch'&&sourceId===0);if(touched){touched.source='key';touched.sourceId=0;lastUi='';renderPlayers();return touched}
-    if(players.length>=8)return null;const reserved=connectedPadSlots(),id=freeSlot(reserved,null,sourceId+1);if(!id)return null;return createPlayer('key',sourceId,id)
+    if(players.length>=LOCAL_PLAYER_LIMIT)return null;const reserved=connectedPadSlots(),id=freeSlot(reserved,null,sourceId+1);if(!id)return null;return createPlayer('key',sourceId,id)
   }
-  function ensureTouchP1(){if(multiplayer.role==='guest')return players.find(p=>p.id===multiplayer.playerId)||null;let p=players.find(p=>p.id===1);if(p)return p;if(players.length>=8)return null;return createPlayer('touch',0,1)}
+  function ensureTouchP1(){if(multiplayer.role==='guest')return players.find(p=>p.id===multiplayer.playerId)||null;let p=players.find(p=>p.id===1);if(p)return p;if(players.length>=LOCAL_PLAYER_LIMIT)return null;return createPlayer('touch',0,1)}
   function joinPad(index){
     if(index<0||index>=8)return null;const prior=players.find(p=>p.source==='pad'&&p.sourceId===index);if(prior)return prior;const target=index+1,occupant=players.find(p=>p.id===target);
     if(occupant&&occupant.source==='touch'&&target===1){occupant.source='pad';occupant.sourceId=index;occupant.padFireHeld=false;occupant.padTriggerHeld=false;lastUi='';renderPlayers();return occupant}
-    if(players.length>=8)return null;const reserved=connectedPadSlots();reserved.add(target);if(occupant&&occupant.source==='key'&&!moveKeyboardPlayers(reserved))return null;if(players.some(p=>p.id===target))return null;return createPlayer('pad',index,target)
+    if(players.length>=LOCAL_PLAYER_LIMIT)return null;const reserved=connectedPadSlots();reserved.add(target);if(occupant&&occupant.source==='key'&&!moveKeyboardPlayers(reserved))return null;if(players.some(p=>p.id===target))return null;return createPlayer('pad',index,target)
   }
   function touchAxes(){return{x:touchStick.x,y:touchStick.y}}
   function resetTouchStick(){touchStick.pointerId=null;touchStick.x=touchStick.y=touchStick.intensity=0;if(touchStick.element){touchStick.element.classList.remove('is-active');touchStick.element.style.setProperty('--stick-x','0px');touchStick.element.style.setProperty('--stick-y','0px')}}
@@ -2300,7 +2301,7 @@
   }
 
   function applySnapshot(state){
-    if(!state||!Array.isArray(state.players)||!Array.isArray(state.cars)||state.players.length>8||state.cars.length>160)return;
+    if(!state||!Array.isArray(state.players)||!Array.isArray(state.cars)||state.players.length>ONLINE_PLAYER_LIMIT||state.cars.length>160)return;
     // Never rewind to a delayed frame from an earlier authoritative tick.
     if(Number.isFinite(state.tick)&&state.tick<=lastGuestSnapshotTick)return;
     if(Number.isFinite(state.tick))lastGuestSnapshotTick=state.tick;
@@ -2456,7 +2457,7 @@
     },
     onPeerJoin(peerId){
       if(remotePeers.has(peerId))return remotePeers.get(peerId).id;
-      const id=freeSlot(connectedPadSlots());
+      const id=freeSlot(connectedPadSlots(),null,null,ONLINE_PLAYER_LIMIT);
       if(id===null)return null;
       const player=createPlayer('remote',id,id);
       if(!player)return null;
@@ -2659,7 +2660,7 @@
     }
     if(multiplayer.role==='guest'){if((k==='e'||k==='controlright')&&!e.repeat)multiplayer.sendAction();return}if(k==='enter'){if(running&&!e.repeat&&keyboardPlayerCount()<keyboardPlayerLimit){const i=keysets.findIndex((_,n)=>!players.some(p=>p.source==='key'&&p.sourceId===n));if(i>=0)joinKeyboard(i)}return}if(k==='enter')return;
     const existing=players.find(p=>p.source==='key'&&controls[p.sourceId].enter===k);if(existing&&running&&!e.repeat){enterOrExit(existing);return}
-    const i=keysets.findIndex(s=>s.includes(k));if(i>=0&&!players.some(p=>p.source==='key'&&p.sourceId===i)&&keyboardPlayerCount()<keyboardPlayerLimit&&players.length<8)joinKeyboard(i)
+    const i=keysets.findIndex(s=>s.includes(k));if(i>=0&&!players.some(p=>p.source==='key'&&p.sourceId===i)&&keyboardPlayerCount()<keyboardPlayerLimit&&players.length<LOCAL_PLAYER_LIMIT)joinKeyboard(i)
   },{passive:false});
   window.addEventListener('keyup',e=>{held.delete(keyboardKey(e));const p=mousePlayer();if(p)mouseAimFor(p);});
   window.addEventListener('blur',()=>{resetMouseAim();mousePressed.clear();held.clear();resetTouchStick();touchState.fire=touchState.interact=touchState.jump=touchState.weapon=false;touchState.forward=touchState.brake=false;for(const p of players){p.padFireHeld=false;p.padTriggerHeld=false;setFireHeld(p,false)}});

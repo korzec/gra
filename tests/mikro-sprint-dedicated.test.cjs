@@ -49,12 +49,12 @@ test("browser source runs authoritative physics in headless dedicated mode", () 
 test("dedicated player slots are server-owned and online room wire identity is namespaced", () => {
   const simulation = dedicated();
   const slots = new Set();
-  for (let n = 0; n < 8; n++) slots.add(simulation.join("peer-" + n));
-  assert.equal(slots.size, 8);
+  for (let n = 0; n < 20; n++) slots.add(simulation.join("peer-" + n));
+  assert.equal(slots.size, 20);
   assert.equal(simulation.join("extra"), null);
-  assert.equal(simulation.snapshot().cars.length, 8);
+  assert.equal(simulation.snapshot().cars.length, 20);
   simulation.input("extra", { seq: 1, dx: 1, dy: 0, gas: 1 });
-  assert.equal(simulation.playerCount, 8);
+  assert.equal(simulation.playerCount, 20);
   assert.match(onlineSource, /mikro-sprint-room-v1-/);
   assert.match(onlineSource, /mikro-sprint-server/);
   assert.match(onlineSource, /kind: "input"/);
@@ -69,12 +69,12 @@ test("Online bot configuration is independent of arriving players", () => {
   assert.equal(simulation.join("first"), 1);
   assert.equal(simulation.snapshot().cars.length, 3);
   assert.equal(simulation.snapshot().cars.filter(car => !car.human).length, 2);
-  for (let n = 1; n < 6; n++) simulation.join("next-" + n);
-  assert.equal(simulation.snapshot().cars.length, 8);
+  for (let n = 1; n < 18; n++) simulation.join("next-" + n);
+  assert.equal(simulation.snapshot().cars.length, 20);
   assert.equal(simulation.snapshot().cars.filter(car => !car.human).length, 2);
-  simulation.join("seventh");
+  simulation.join("nineteenth");
   assert.equal(simulation.snapshot().cars.filter(car => !car.human).length, 1);
-  simulation.join("eighth");
+  simulation.join("twentieth");
   assert.equal(simulation.snapshot().cars.filter(car => !car.human).length, 0);
 });
 

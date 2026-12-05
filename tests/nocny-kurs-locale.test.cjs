@@ -44,7 +44,7 @@ test('Swedish is selected for Swedish browsers and localizes UI, attributes and 
   assert.equal(h.roomInput.attrs.placeholder, 'ABCDEF eller länk');
   assert.equal(h.roomInput.attrs['aria-label'], 'Rumskod eller länk');
   assert.equal(h.locale.t('healthLabel', { id: 2, health: 1, max: 3 }), 'Hälsa för P2: 1 av 3');
-  assert.equal(h.locale.t('roomFull'), 'Rummet är fullt (8 spelare).');
+  assert.equal(h.locale.t('roomFull'), 'Rummet är fullt.');
 });
 
 test('language selection updates immediately, notifies listeners and is persisted', () => {

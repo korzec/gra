@@ -308,7 +308,7 @@
       }
       if (message.type !== 'data' || !message.payload || typeof message.payload !== 'object') return;
       const payload = message.payload;
-      if (payload.kind === 'welcome' && payload.to === peerId && !hostId && message.from === DEDICATED_HOST_ID && Number.isInteger(payload.playerId) && payload.playerId>=1 && payload.playerId<=8) {
+      if (payload.kind === 'welcome' && payload.to === peerId && !hostId && message.from === DEDICATED_HOST_ID && Number.isInteger(payload.playerId) && payload.playerId>=1 && payload.playerId <= 20) {
         hostId = message.from;
         playerId = payload.playerId;
         connected = true;
