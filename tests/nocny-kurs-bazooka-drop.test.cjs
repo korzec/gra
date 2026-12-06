@@ -13,7 +13,10 @@ function harness() {
   }
   const context={Math, bazookaDrops:[], pistolDrops:[], PISTOL_PICKUP_AMMO:20, PISTOL_MAX_AMMO:100, MAX_PISTOL_DROPS:64, lastUi:'', pos:p=>p.car||p,
     addDeathRemain(){}, setGameStatus(){}, renderPlayers(){}, refreshAmmoHud(){}}
-  runInNewContext(between('  function killPlayer(', '  function damagePlayer(')+
+  const pickupLimits = source.match(/^  const MAX_CONVOY_CASH_DROPS=.*$/m)?.[0]
+  assert.ok(pickupLimits)
+  runInNewContext(pickupLimits+'\n'+between('  function dropBazooka(', '  function livingPlayers(')+
+    between('  function killPlayer(', '  function damagePlayer(')+
     between('  function dropPistol(', '  function collectCashPacks(')+
     '\nthis.api={killPlayer,collectBazookaDrops,collectPistolDrops,dropPistol}',context)
   return {...context.api,drops:context.bazookaDrops,pistols:context.pistolDrops}
