@@ -7,10 +7,19 @@
   let ping = null;
   let jitter = null;
   let lastSampleAt = null;
-  let transferStart = null, rx = 0, tx = 0, rxRate = null, txRate = null;
+  const RATE_WINDOW_MS = 5000;
+  const CHART_WINDOW_MS = 30_000;
+  let rateStartedAt = null, transferSamples = [], rxRate = null, txRate = null;
+  let rateHistory = [], lastRateHistorySample = null;
   let sessionUploadBytes = 0, sessionDownloadBytes = 0;
   let lastSocketUploadBytes = 0, lastSocketDownloadBytes = 0, socketTransferAvailable = false;
-  function resetTransfer() { transferStart = null; rx = tx = 0; rxRate = txRate = null; }
+  function resetTransfer() {
+    rateStartedAt = null;
+    transferSamples = [];
+    rateHistory = [];
+    lastRateHistorySample = null;
+    rxRate = txRate = null;
+  }
 
   function resetSocketTransfer(clearSession = false) {
     lastSocketUploadBytes = lastSocketDownloadBytes = 0;
@@ -76,16 +85,24 @@
       if (!online) return;
       const bytes = typeof data === 'string' ? new TextEncoder().encode(data).byteLength : data?.byteLength;
       if (!Number.isFinite(bytes)) return;
-      if (transferStart === null) transferStart = performance.now();
-      if (direction === 'inbound') rx += bytes;
-      else if (direction === 'outbound') tx += bytes;
+      const now = performance.now();
+      if (rateStartedAt === null) rateStartedAt = now;
+      if (direction === 'inbound') transferSamples.push({ at: now, rx: bytes, tx: 0 });
+      else if (direction === 'outbound') transferSamples.push({ at: now, rx: 0, tx: bytes });
     },
     rates() {
       const now = performance.now();
-      if (transferStart !== null && now - transferStart >= 1000) {
-        const seconds = (now - transferStart) / 1000;
-        rxRate = rx / seconds; txRate = tx / seconds;
-        rx = tx = 0; transferStart = now;
+      const oldest = now - RATE_WINDOW_MS;
+      while (transferSamples.length && transferSamples[0].at < oldest) transferSamples.shift();
+      if (rateStartedAt !== null) {
+        let received = 0, sent = 0;
+        for (const sample of transferSamples) {
+          received += sample.rx;
+          sent += sample.tx;
+        }
+        const seconds = RATE_WINDOW_MS / 1000;
+        rxRate = received / seconds;
+        txRate = sent / seconds;
       }
       return { rx: rxRate, tx: txRate };
     },
@@ -111,8 +128,15 @@
     const network = document.createElement('div');
     const transfer = document.createElement('div');
     const sessionTransfer = document.createElement('div');
+    const chart = document.createElement('canvas');
+    chart.className = 'performance-hud-chart';
+    chart.width = 180;
+    chart.height = 34;
+    chart.setAttribute('aria-label', 'Network RX/TX rates over the last 30 seconds');
+    chart.title = 'RX/TX KB/s · last 30 seconds';
     sessionTransfer.hidden = true;
-    hud.append(rendering, network, transfer, sessionTransfer);
+    chart.hidden = true;
+    hud.append(rendering, network, transfer, sessionTransfer, chart);
 
     const translate = (key, values = {}) => {
       const localize = window.NocnyKursLocale?.t || window.MikroSprintLocale?.t;
@@ -129,9 +153,42 @@
     };
     container.appendChild(hud);
 
+    const chartContext = typeof chart.getContext === 'function' ? chart.getContext('2d') : null;
+    function drawNetworkChart(now, rates) {
+      if (!sampleOnline) return;
+      if (lastRateHistorySample === null || now - lastRateHistorySample >= 1000) {
+        rateHistory.push({ at: now, rx: rates.rx ?? 0, tx: rates.tx ?? 0 });
+        lastRateHistorySample = now;
+      }
+      while (rateHistory.length && rateHistory[0].at < now - CHART_WINDOW_MS) rateHistory.shift();
+      if (!chartContext) return;
+      const width = chart.width, height = chart.height;
+      chartContext.clearRect(0, 0, width, height);
+      chartContext.fillStyle = '#ffffff12';
+      chartContext.fillRect(0, 0, width, height);
+      if (rateHistory.length < 2) return;
+      const max = Math.max(1, ...rateHistory.flatMap(point => [point.rx, point.tx]));
+      const x = point => ((point.at - (now - CHART_WINDOW_MS)) / CHART_WINDOW_MS) * width;
+      const line = (key, color) => {
+        chartContext.beginPath();
+        chartContext.strokeStyle = color;
+        chartContext.lineWidth = 1.5;
+        rateHistory.forEach((point, index) => {
+          const y = height - 2 - (point[key] / max) * (height - 5);
+          if (index === 0) chartContext.moveTo(x(point), y);
+          else chartContext.lineTo(x(point), y);
+        });
+        chartContext.stroke();
+      };
+      line('rx', '#67d8ff');
+      line('tx', '#ffd166');
+    }
+    let sampleOnline = false;
+
     const formatMs = value => value === null ? '—' : String(Math.round(value));
     function updateNetwork() {
       const sample = window.GamePerformanceNetwork.snapshot();
+      sampleOnline = sample.online;
       const compactVersion = /^(sha-)?[a-f0-9]{40}$/i.test(sample.version)
         ? sample.version.slice(0, sample.version.startsWith('sha-') ? 12 : 8) : sample.version;
       const server = sample.online ? compactVersion || '—' : 'LOCAL';
@@ -141,8 +198,11 @@
       const rates = window.GamePerformanceNetwork.rates();
       const format = value => value === null ? '—' : (value / 1000).toFixed(1);
       transfer.hidden = !sample.online;
-      transfer.textContent = `RX ${format(rates.rx)} KB/s · TX ${format(rates.tx)} KB/s · ${rates.rx === null || rates.tx === null ? '—' : ((rates.rx + rates.tx) * 3600 / 1000000).toFixed(1)} MB/h`;
-      transfer.title = 'Application payload bytes; excludes WebSocket/TLS overhead and transport compression';
+      transfer.textContent = `RX ${format(rates.rx)} KB/s · TX ${format(rates.tx)} KB/s · AVG 5S · ${rates.rx === null || rates.tx === null ? '—' : ((rates.rx + rates.tx) * 3600 / 1000000).toFixed(1)} MB/h`;
+      transfer.title = '5-second rolling average of application payload bytes; excludes WebSocket/TLS overhead and transport compression';
+      chart.hidden = !sample.online;
+      if (!sample.online) rateHistory = [];
+      drawNetworkChart(performance.now(), rates);
       sessionTransfer.hidden = !sample.online || !sample.socketTransferAvailable;
       sessionTransfer.textContent = translate('TCP ↑ {up} · ↓ {down}', {
         up: formatBytes(sample.uploadBytes), down: formatBytes(sample.downloadBytes)
