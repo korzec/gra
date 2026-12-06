@@ -39,6 +39,16 @@ test('binary round trip, deltas, deleted fields, array shrink and keyframe resyn
   receiver.reset();
   assert.deepEqual(receiver.receive(first.bytes).state, wire.normalize(initial));
 });
+test('UDP snapshot keyframes are independently decodable and stale frames cannot rewind state', () => {
+  const receiver = wire.receiver();
+  const first = advance(0, 1, snapshot(1));
+  const second = advance(0, 3, snapshot(3));
+
+  assert.equal(wire.decode(first.bytes)[3], 0);
+  assert.equal(wire.decode(second.bytes)[3], 0);
+  assert.equal(receiver.receive(second.bytes).state.tick, 3);
+  assert.equal(receiver.receive(first.bytes), null);
+});
 test('visual traces retain stable rows and encode insertions/removals in order', () => {
   const receiver = wire.receiver();
   const before = {skidMarks: Array.from({length: 150}, (_, i) => [i, i, 0, 100]), deathRemains: [[4, 5, 0, '#fff', 100, 1]]};

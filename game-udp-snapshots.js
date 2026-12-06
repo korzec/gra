@@ -67,7 +67,10 @@
         });
         peer = connection;
         const dataChannel = connection.createDataChannel("game-snapshots", {
-          ordered: false,
+          // Snapshots are full keyframes, but keep delivery order so gameplay
+          // callbacks never observe a newer frame followed by an older one.
+          // Dropped packets still expire immediately instead of retransmitting.
+          ordered: true,
           maxRetransmits: 0
         });
         channel = dataChannel;
