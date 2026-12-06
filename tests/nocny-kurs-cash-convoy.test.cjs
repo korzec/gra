@@ -11,8 +11,11 @@ function convoyEngine() {
   const end = source.indexOf('  function livingPlayers(', start);
   assert.ok(start >= 0 && end > start, 'convoy simulation helpers are present');
   const helpers = source.slice(start, end);
+  const pickupLimits = source.match(/^  const MAX_CONVOY_CASH_DROPS=.*$/m)?.[0]
+  assert.ok(pickupLimits)
   return runInNewContext(`
     (() => {
+      ${pickupLimits}
       let cars = [], cashPacks = [], cashConvoyClock = 0, nextCarId = 28;
       const roadsY = [94,390,733,1030,1416,1786,2108], trafficRows = [1,2,4,5];
       const laneOffset = 18, trafficMinX = 92, trafficMaxX = 2708;
