@@ -1470,8 +1470,9 @@
     g.restore();
   }
   function drawCar(g, car, now) {
+    g.save();
     if (car.invuln > 0 && Math.floor(now * 12) % 2 && car.offroad === 0) g.globalAlpha = 0.65;
-    g.save(); g.translate(car.x, car.y); g.rotate(car.angle);
+    g.translate(car.x, car.y); g.rotate(car.angle);
     g.save();
     g.translate(0.5 - 47 / 44, 0);
     g.scale(47 / 44, 1);
@@ -1484,7 +1485,7 @@
     if (car.hit > 0) {
       g.strokeStyle = "#fff"; g.lineWidth = 3; g.strokeRect(-26, -15, 52, 30);
     }
-    g.restore(); g.globalAlpha = 1;
+    g.restore();
     g.save(); g.textAlign = "center"; g.font = "bold 13px 'DM Mono',monospace";
     const name = driverLabel(car);
     const labelWidth = Math.min(180, Math.max(36, g.measureText(name).width + 12));
