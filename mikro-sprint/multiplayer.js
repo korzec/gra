@@ -8,6 +8,10 @@
   const $ = id => document.getElementById(id);
   const serverSetting = $("sockets-server");
   const transportSetting = $("sockets-transport");
+  const snapshotSetting = $("snapshot-frequency");
+  if (snapshotSetting?.options && snapshotSetting.options.length === 0) {
+    for (let hz = 1; hz <= 60; hz++) snapshotSetting.add(new Option(`${hz} Hz`, String(hz)));
+  }
   let selectedServer = "dwa";
   // Only an explicit opt-in in this page session selects Vercel.
   try { localStorage.removeItem("sockets-server"); } catch {}
@@ -19,6 +23,18 @@
     if (sessionStorage.getItem("sockets-transport") === "webrtc-udp") selectedTransport = "webrtc-udp";
   } catch {}
   if (transportSetting) transportSetting.value = selectedTransport;
+  let selectedSnapshotHz = 30;
+  try {
+    const savedHz = Number(sessionStorage.getItem("snapshot-frequency"));
+    if (Number.isInteger(savedHz) && savedHz >= 1 && savedHz <= 60) selectedSnapshotHz = savedHz;
+  } catch {}
+  if (snapshotSetting) snapshotSetting.value = String(selectedSnapshotHz);
+  snapshotSetting?.addEventListener("change", () => {
+    const hz = Number(snapshotSetting.value);
+    selectedSnapshotHz = Number.isInteger(hz) && hz >= 1 && hz <= 60 ? hz : 30;
+    snapshotSetting.value = String(selectedSnapshotHz);
+    try { sessionStorage.setItem("snapshot-frequency", String(selectedSnapshotHz)); } catch {}
+  });
   function syncTransportControl(server = selectedServer) {
     const udpOption = transportSetting?.querySelector?.('option[value="webrtc-udp"]');
     const supported = server === "dwa" && typeof window.RTCPeerConnection === "function";
@@ -306,6 +322,7 @@
             !udpDisabledForSession && Boolean(wireReceiver);
           send({ type: "join", game: GAME, key: serverKey(key), role: "dedicated",
             track, botCount, sessionId, ...(wireReceiver ? { wire: window.GameWire.VERSION } : {}),
+            snapshotHz: selectedSnapshotHz,
             ...(requestUdp ? { transport: "webrtc-udp" } : {}) });
         });
         ws.addEventListener("message", event => {

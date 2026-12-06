@@ -4,6 +4,8 @@
   "SERWER GRY ONLINE": "SPELENS ONLINESERVER",
   "Serwer będzie użyty przy następnym połączeniu.": "Servern används vid nästa anslutning.",
   "TRANSPORT GRY ONLINE": "ONLINEPROTOKOLL",
+  "CZĘSTOTLIWOŚĆ SNAPSHOTÓW": "SNAPSHOTFREKVENS",
+  "Wybrana częstotliwość będzie użyta przy następnym połączeniu z pokojem.": "Den valda frekvensen används nästa gång du ansluter till ett rum.",
   "WebSocket (domyślny)": "WebSocket (standard)",
   "WebRTC / UDP (snapshoty)": "WebRTC / UDP (ögonblicksbilder)",
   "UDP wysyła tylko snapshoty; sterowanie i sygnalizacja zostają na WebSocket. Wymaga serwera DWA i otwartych portów UDP. Przy problemach gra wróci do WebSocket.": "UDP skickar bara spelsnapshots; styrning och signalering går via WebSocket. Kräver DWA och öppna UDP-portar. Spelet växlar tillbaka till WebSocket om UDP inte fungerar.",

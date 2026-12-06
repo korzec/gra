@@ -1,0 +1,3 @@
+- Add a session-persistent 1–60 Hz snapshot frequency setting to Grand T and Micro M, defaulting to 30 Hz, and send `snapshotHz` on room joins for both WebSocket and WebRTC/UDP modes.
+- Explain that frequency changes apply on the next room connection and localize the setting for Polish and Swedish.
+- PR: https://github.com/korzec/gra/pull/172
