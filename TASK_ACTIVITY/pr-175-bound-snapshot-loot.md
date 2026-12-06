@@ -1,0 +1,1 @@
+- [fix(grand-t): bound persistent loot in snapshots](https://github.com/korzec/gra/pull/175)
